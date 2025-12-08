@@ -124,7 +124,7 @@ export default function PhotoGenerator() {
                 {/* LoRA Selection */}
                 <div className="space-y-4">
                     <div className="flex justify-between items-center">
-                        <label className="text-sm font-bold uppercase tracking-wider text-neutral-500">Select Model (LoRA)</label>
+                        <label className="text-sm font-bold uppercase tracking-wider text-neutral-500">Select Style</label>
                         <button onClick={fetchLoras} className="text-neutral-500 hover:text-white transition-colors" title="Refresh Models">
                             <RefreshCw className={clsx("w-4 h-4", isLoadingModels && "animate-spin")} />
                         </button>
