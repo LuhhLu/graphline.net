@@ -13,10 +13,28 @@ export default function PhotoGenerator() {
   const [isGenerating, setIsGenerating] = useState(false);
   const [generatedImage, setGeneratedImage] = useState(null);
   const [progressStatus, setProgressStatus] = useState(''); // Text to display during generation
+  const [history, setHistory] = useState([]);
 
   useEffect(() => {
     fetchLoras();
+    // Load history from local storage
+    const savedHistory = localStorage.getItem('generation_history');
+    if (savedHistory) {
+      try {
+        setHistory(JSON.parse(savedHistory));
+      } catch (e) {
+        console.error("Failed to parse history", e);
+      }
+    }
   }, []);
+
+  const addToHistory = (newImage) => {
+    setHistory(prev => {
+        const updated = [newImage, ...prev].slice(0, 10); // Keep last 10
+        localStorage.setItem('generation_history', JSON.stringify(updated));
+        return updated;
+    });
+  };
 
   const fetchLoras = async () => {
     setIsLoadingModels(true);
@@ -57,10 +75,10 @@ export default function PhotoGenerator() {
             body: JSON.stringify({
                 lora_id: selectedLora,
                 prompt: prompt,
-                negative_prompt: "blurry, low quality, deformed, grainy, bad anatomy", // Default negative prompt
+                negative_prompt: "blurry, low quality, deformed, grainy, bad anatomy",
                 steps: 20,
                 seed: seed,
-                size: size 
+                size: String(size) // Explicitly convert to string because backend expects str
             })
         });
         
@@ -92,6 +110,15 @@ export default function PhotoGenerator() {
                     // 3. Construct Image URL via Proxy
                     const imageUrl = `/api/proxy-image?filename=${imageInfo.filename}&subfolder=${imageInfo.subfolder}&type=${imageInfo.type}`;
                     setGeneratedImage(imageUrl);
+                    
+                    // Add to History
+                    addToHistory({
+                        id: prompt_id,
+                        url: imageUrl,
+                        prompt: prompt,
+                        lora: selectedLora,
+                        timestamp: Date.now()
+                    });
                 } else {
                     throw new Error('Generation finished but no image returned');
                 }
@@ -217,36 +244,75 @@ export default function PhotoGenerator() {
             </div>
 
             {/* Output */}
-            <div className="lg:col-span-2 h-[600px] bg-black border border-neutral-800 flex items-center justify-center relative overflow-hidden">
-                {generatedImage ? (
-                    <div className="relative w-full h-full group">
-                        <img src={generatedImage} alt="Generated" className="w-full h-full object-contain" />
-                        <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-4">
-                            <button className="p-4 bg-white text-black rounded-full hover:scale-110 transition-transform">
-                                <Download className="w-6 h-6" />
-                            </button>
+            <div className="lg:col-span-2 flex flex-col gap-4">
+                {/* Main Preview */}
+                <div className="h-[600px] bg-black border border-neutral-800 flex items-center justify-center relative overflow-hidden rounded-lg">
+                    {generatedImage ? (
+                        <div className="relative w-full h-full group">
+                            <img src={generatedImage} alt="Generated" className="w-full h-full object-contain" />
+                            <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-4">
+                                <a 
+                                    href={generatedImage} 
+                                    download={`generated-${Date.now()}.png`}
+                                    className="p-4 bg-white text-black rounded-full hover:scale-110 transition-transform"
+                                >
+                                    <Download className="w-6 h-6" />
+                                </a>
+                            </div>
                         </div>
-                    </div>
-                ) : (
-                    <div className="text-neutral-600 flex flex-col items-center gap-4">
-                        <div className="w-16 h-16 border-2 border-neutral-800 rounded-full flex items-center justify-center">
-                            <Sparkles className="w-6 h-6 opacity-20" />
+                    ) : (
+                        <div className="text-neutral-600 flex flex-col items-center gap-4">
+                            <div className="w-16 h-16 border-2 border-neutral-800 rounded-full flex items-center justify-center">
+                                <Sparkles className="w-6 h-6 opacity-20" />
+                            </div>
+                            <p className="uppercase tracking-widest text-sm">Ready to Generate</p>
                         </div>
-                        <p className="uppercase tracking-widest text-sm">Ready to Generate</p>
-                    </div>
-                )}
-                
-                {isGenerating && (
-                    <div className="absolute inset-0 bg-black/80 z-10 flex items-center justify-center">
-                         <div className="flex flex-col items-center gap-4">
-                            <div className="w-12 h-12 border-t-2 border-white rounded-full animate-spin" />
-                            <p className="text-white uppercase tracking-widest text-xs animate-pulse">
-                                {progressStatus || 'Processing...'}
-                            </p>
-                            <p className="text-neutral-500 text-[10px] tracking-wider">
-                                Est. time: {size === '512' ? '~20s' : '~60s'}
-                            </p>
-                         </div>
+                    )}
+                    
+                    {isGenerating && (
+                        <div className="absolute inset-0 bg-black/80 z-10 flex items-center justify-center backdrop-blur-sm">
+                             <div className="flex flex-col items-center gap-4">
+                                <div className="relative">
+                                    <div className="w-16 h-16 border-4 border-neutral-800 rounded-full" />
+                                    <div className="absolute inset-0 w-16 h-16 border-4 border-t-white border-r-transparent border-b-transparent border-l-transparent rounded-full animate-spin" />
+                                </div>
+                                <div className="text-center">
+                                    <p className="text-white uppercase tracking-widest text-xs font-bold animate-pulse mb-1">
+                                        {progressStatus || 'Processing...'}
+                                    </p>
+                                    <p className="text-neutral-500 text-[10px] tracking-wider font-mono">
+                                        EST: {size === '512' ? '~20s' : '~60s'}
+                                    </p>
+                                </div>
+                             </div>
+                        </div>
+                    )}
+                </div>
+
+                {/* Session History */}
+                {history.length > 0 && (
+                    <div className="w-full">
+                        <div className="flex items-center justify-between mb-2 px-1">
+                            <span className="text-xs font-bold uppercase tracking-wider text-neutral-500">Session History</span>
+                            <span className="text-[10px] text-neutral-600 font-mono">LAST {history.length}</span>
+                        </div>
+                        <div className="flex gap-2 overflow-x-auto pb-2 custom-scrollbar">
+                            {history.map((item) => (
+                                <button
+                                    key={item.id}
+                                    onClick={() => setGeneratedImage(item.url)}
+                                    className={clsx(
+                                        "relative flex-shrink-0 w-24 h-24 border rounded-md overflow-hidden transition-all group",
+                                        generatedImage === item.url ? "border-white ring-1 ring-white" : "border-neutral-800 hover:border-neutral-600"
+                                    )}
+                                >
+                                    <img src={item.url} alt="History" className="w-full h-full object-cover" />
+                                    <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col justify-end p-2">
+                                        <p className="text-[9px] text-white truncate w-full font-mono">{item.lora}</p>
+                                    </div>
+                                </button>
+                            ))}
+                        </div>
                     </div>
                 )}
             </div>
