@@ -8,7 +8,7 @@ export default function Header() {
   return (
     <header className="w-full py-6 px-8 flex justify-between items-center bg-transparent fixed top-0 z-50 mix-blend-difference text-white">
       <div className="text-2xl font-bold tracking-tighter uppercase">
-        <Link href="/">Graphline</Link>
+        <Link href="/">The Easel</Link>
       </div>
       <div className="flex items-center gap-8">
           <nav className="hidden md:flex gap-8 text-sm font-medium tracking-widest uppercase">

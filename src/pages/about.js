@@ -5,7 +5,7 @@ export default function About() {
   return (
     <Layout>
       <Head>
-        <title>About | Graphline</title>
+        <title>About | The Easel</title>
       </Head>
       
       <section className="w-full py-24 px-8">
@@ -14,7 +14,7 @@ export default function About() {
             
             <div className="space-y-8 text-lg md:text-xl text-neutral-400 leading-relaxed">
                 <p>
-                    Graphline exists at the intersection of human creativity and artificial intelligence. 
+                    The Easel exists at the intersection of human creativity and artificial intelligence. 
                     We believe that technology should not replace the artist, but rather extend their reach into new dimensions of expression.
                 </p>
                 <p>

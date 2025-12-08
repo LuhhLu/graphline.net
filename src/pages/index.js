@@ -9,7 +9,7 @@ export default function Home() {
   return (
     <Layout>
       <Head>
-        <title>Graphline | Visual Alchemy</title>
+        <title>The Easel | Visual Alchemy</title>
         <meta name="description" content="AI-driven visual tools for creators." />
       </Head>
       
